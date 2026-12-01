@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1e3a8a">
+    <link rel="manifest" href="/manifest.json">
+    <title>Tally Sheet GCP - DPUPR Kabupaten Blitar</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f4f6f9;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .app-header {
+            background: #1e3a8a;
+            color: white;
+            padding: 14px 20px;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+        }
+
+        .card-point {
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+            border-left: 5px solid #dc3545;
+        }
+
+        .card-point.done {
+            border-left-color: #198754;
+        }
+
+        .card-point:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .img-preview {
+            width: 100%;
+            height: 140px;
+            object-fit: cover;
+            border: 1px dashed #ccc;
+            border-radius: 6px;
+            margin-top: 6px;
+            background: #fafafa;
+        }
+
+        .section-title {
+            background: #e9ecef;
+            padding: 6px 12px;
+            font-weight: 700;
+            border-left: 4px solid #1e3a8a;
+            margin-top: 18px;
+            margin-bottom: 12px;
+            font-size: 0.95rem;
+        }
+
+        /* STYLING KHUSUS PRINT PDF (SESUAI FORMAT FORMULIR ASLI) */
+        #printView {
+            display: none;
+        }
+
+        @media print {
+            body {
+                background: white;
+                margin: 0;
+                padding: 0;
+                font-family: Arial, sans-serif;
+                color: #000;
+            }
+
+            #mainApp {
+                display: none !important;
+            }
+
+            #printView {
+                display: block !important;
+                width: 100%;
+            }
+
+            .pdf-page {
+                width: 210mm;
+                min-height: 285mm;
+                padding: 8mm 10mm;
+                margin: 0 auto;
+                box-sizing: border-box;
+                page-break-after: always;
+                position: relative;
+            }
+
+            .pdf-page:last-child {
+                page-break-after: auto;
+            }
+
+            .pdf-table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 9.5pt;
+            }
+
+            .pdf-table th,
+            .pdf-table td {
+                border: 1px solid #000;
+                padding: 4px 6px;
+                vertical-align: top;
+            }
+
+            .pdf-header-instansi {
+                font-weight: bold;
+                font-size: 10pt;
+                text-align: center;
+            }
+
+            .pdf-header-sub {
+                font-size: 7.5pt;
+                text-align: center;
+                font-weight: normal;
+            }
+
+            .pdf-form-title {
+                font-weight: bold;
+                font-size: 11pt;
+                text-align: center;
+                background: #f0f0f0;
+            }
+
+            .pdf-sec-hdr {
+                font-weight: bold;
+                background: #e6e6e6;
+                text-align: center;
+                font-size: 9pt;
+            }
+
+            .pdf-sketsa-box {
+                height: 220px;
+                text-align: center;
+                vertical-align: middle !important;
+            }
+
+            .pdf-sketsa-box img {
+                max-height: 210px;
+                max-width: 95%;
+                object-fit: contain;
+            }
+
+            .pdf-foto-box {
+                height: 225px;
+                text-align: center;
+                vertical-align: middle !important;
+            }
+
+            .pdf-foto-box img {
+                max-height: 215px;
+                max-width: 96%;
+                object-fit: contain;
+            }
+
+            .pdf-footer {
+                font-size: 8.5pt;
+                text-align: right;
+                margin-top: 6px;
+                font-weight: bold;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ==================== TAMPILAN APLIKASI UTAMA ==================== -->
+    <div id="mainApp">
+        <div class="app-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="mb-0 fw-bold">Tally Sheet GCP <span id="netStatusBadge" class="badge bg-success ms-1"
+                            style="font-size:0.7rem;">● Online</span></h5>
+                    <small class="opacity-75">CSRT Kabupaten Blitar</small>
+                </div>
+                <button class="btn btn-light btn-sm fw-bold" id="btnNewPoint" onclick="openForm(null)">+ Titik
+                    Baru</button>
+            </div>
+            <!-- Banner Background Sync -->
+            <div id="bgSyncBanner" class="mt-2 py-1 px-2 rounded bg-warning text-dark small fw-semibold"
+                style="display:none;">
+                <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                <span id="bgSyncText">Menyinkronkan data...</span>
+            </div>
+        </div>
+
+        <div class="container py-3" style="max-width: 820px;">
+            <!-- Loading Indicator -->
+            <div id="loader" class="text-center my-5">
+                <div class="spinner-border text-primary" role="status"></div>
+                <p class="mt-2 text-muted" id="loaderText">Memuat daftar titik survey...</p>
+            </div>
+
+            <!-- VIEW 1: LIST DAFTAR TITIK SURVEY -->
+            <div id="listView" style="display:none;">
+                <div class="row g-2 mb-3">
+                    <div class="col-4">
+                        <div class="card text-center p-2 bg-white shadow-sm">
+                            <small class="text-muted">Total Titik</small>
+                            <h5 class="mb-0 fw-bold" id="statTotal">0</h5>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="card text-center p-2 bg-white shadow-sm">
+                            <small class="text-success">Sudah Survey</small>
+                            <h5 class="mb-0 fw-bold text-success" id="statDone">0</h5>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="card text-center p-2 bg-white shadow-sm">
+                            <small class="text-danger">Belum Survey</small>
+                            <h5 class="mb-0 fw-bold text-danger" id="statPending">0</h5>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="input-group mb-3 shadow-sm">
+                    <input type="text" id="searchInput" class="form-control"
+                        placeholder="Cari No. Titik, Desa/Kel, atau Kecamatan..." onkeyup="filterList()">
+                    <select id="statusFilter" class="form-select" style="max-width: 155px;" onchange="filterList()">
+                        <option value="ALL">Semua Status</option>
+                        <option value="Belum Survey">Belum Survey</option>
+                        <option value="Sudah Survey">Sudah Survey</option>
+                    </select>
+                </div>
+
+                <div id="pointsContainer"></div>
+            </div>
+
+            <!-- VIEW 2: DETAIL TITIK & TOMBOL PRINT PDF -->
+            <div id="detailView" style="display:none;">
+                <div class="d-flex justify-content-between mb-3">
+                    <button class="btn btn-outline-secondary btn-sm" onclick="showList()">← Kembali ke Daftar</button>
+                    <div>
+                        <button class="btn btn-warning btn-sm fw-bold me-1" onclick="editCurrentDetail()">✏️ Edit
+                            Data</button>
+                        <button class="btn btn-danger btn-sm fw-bold" onclick="prepareAndPrintPDF()">🖨️ Print / Simpan
+                            PDF</button>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm p-3 mb-4">
+                    <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+                        <h4 class="mb-0 fw-bold text-primary" id="detNoTitik">-</h4>
+                        <span class="badge bg-success" id="detStatus">Sudah Survey</span>
+                    </div>
+                    <div id="detailContent"></div>
+                </div>
+            </div>
+
+            <!-- VIEW 3: FORM INPUT SURVEY -->
+            <div id="formView" style="display:none;">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <button class="btn btn-outline-secondary btn-sm" onclick="showList()">← Batal</button>
+                    <h6 class="mb-0 fw-bold" id="formTitle">Form Pengamatan GCP</h6>
+                </div>
+
+                <form id="gcpForm" onsubmit="submitForm(event)" class="card shadow-sm p-3 mb-5">
+                    <input type="hidden" id="rowIndex">
+                    <input type="hidden" id="pointId">
+
+                    <div class="section-title mt-0">1. Identitas & Lokasi Administratif</div>
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">No. / Nama Titik Kontrol *</label>
+                            <input type="text" class="form-control form-control-sm" id="No_Titik" required
+                                placeholder="Contoh: GCP-01">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Nama Setempat</label>
+                            <input type="text" class="form-control form-control-sm" id="Nama_Setempat"
+                                placeholder="Contoh: Perempatan Jl. Kep. Seribu">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Desa / Kelurahan</label>
+                            <input type="text" class="form-control form-control-sm" id="Desa_Kel">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Kecamatan</label>
+                            <input type="text" class="form-control form-control-sm" id="Kecamatan">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Kota / Kabupaten</label>
+                            <input type="text" class="form-control form-control-sm" id="Kota_Kab" value="Kabupaten Blitar">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Provinsi</label>
+                            <input type="text" class="form-control form-control-sm" id="Provinsi" value="Jawa Timur">
+                        </div>
+                    </div>
+
+                    <div class="section-title">2. Koordinat Proyeksi UTM & Geodetik</div>
+                    <div class="row g-2">
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-bold">Datum/Ellipsoid</label>
+                            <input type="text" class="form-control form-control-sm" id="Datum" value="WGS-84">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-bold">Zona UTM</label>
+                            <input type="text" class="form-control form-control-sm" id="Zona" value="49 S">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-bold">Utara / Northing (m)</label>
+                            <input type="text" class="form-control form-control-sm" id="Northing">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-bold">Timur / Easting (m)</label>
+                            <input type="text" class="form-control form-control-sm" id="Easting">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-bold">Lintang (Lat)</label>
+                            <input type="text" class="form-control form-control-sm" id="Lintang"
+                                placeholder="-8.0983...">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-bold">Bujur (Lon)</label>
+                            <input type="text" class="form-control form-control-sm" id="Bujur"
+                                placeholder="112.1681...">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-bold">Tinggi Ellipsoid (m)</label>
+                            <input type="text" class="form-control form-control-sm" id="Tinggi_Ellipsoid">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-bold">Tinggi Orthometrik (m)</label>
+                            <input type="text" class="form-control form-control-sm" id="Tinggi_Orthometrik">
+                        </div>
+                    </div>
+
+                    <div class="section-title">3. Peralatan GNSS & Antena</div>
+                    <div class="row g-2">
+                        <div class="col-6 col-md-4">
+                            <label class="form-label small fw-bold">Receiver / Model</label>
+                            <input type="text" class="form-control form-control-sm" id="Receiver_Model">
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label class="form-label small fw-bold">Nomor Seri Receiver</label>
+                            <input type="text" class="form-control form-control-sm" id="Receiver_SN">
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label small fw-bold">Tinggi Antena (m)</label>
+                            <input type="text" class="form-control form-control-sm" id="Tinggi_Antena">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Antenna / Model</label>
+                            <input type="text" class="form-control form-control-sm" id="Antenna_Model">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Nomor Seri Antenna</label>
+                            <input type="text" class="form-control form-control-sm" id="Antenna_SN">
+                        </div>
+                    </div>
+
+                    <div class="section-title">4. Deskripsi Lokasi & Aksesibilitas</div>
+                    <div class="row g-2">
+                        <div class="col-12">
+                            <label class="form-label small fw-bold">Uraian Lokasi</label>
+                            <textarea class="form-control form-control-sm" id="Uraian_Lokasi" rows="2"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-bold">Kenampakan Menonjol</label>
+                            <textarea class="form-control form-control-sm" id="Kenampakan_Menonjol" rows="2"></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Jalan ke Lokasi</label>
+                            <textarea class="form-control form-control-sm" id="Jalan_Ke_Lokasi" rows="2"></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Transportasi & Akomodasi ke Lokasi</label>
+                            <textarea class="form-control form-control-sm" id="Transportasi_Akomodasi"
+                                rows="2"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="section-title">5. Sketsa Lokasi (Halaman 1)</div>
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Sketsa Detil</label>
+                            <input type="file" accept="image/*" class="form-control form-control-sm"
+                                onchange="handleImageUpload(this, 'Sketsa_Detil')">
+                            <img id="prev_Sketsa_Detil" class="img-preview" alt="Preview Sketsa Detil">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Sketsa Umum</label>
+                            <input type="file" accept="image/*" class="form-control form-control-sm"
+                                onchange="handleImageUpload(this, 'Sketsa_Umum')">
+                            <img id="prev_Sketsa_Umum" class="img-preview" alt="Preview Sketsa Umum">
+                        </div>
+                    </div>
+
+                    <div class="section-title">6. Foto Dokumentasi Titik Kontrol (Halaman 2)</div>
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Foto Lokasi Titik Jarak Jauh</label>
+                            <input type="file" accept="image/*" capture="environment"
+                                class="form-control form-control-sm" onchange="handleImageUpload(this, 'Foto_Jauh')">
+                            <img id="prev_Foto_Jauh" class="img-preview">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Foto Lokasi Titik Jarak Dekat</label>
+                            <input type="file" accept="image/*" capture="environment"
+                                class="form-control form-control-sm" onchange="handleImageUpload(this, 'Foto_Dekat')">
+                            <img id="prev_Foto_Dekat" class="img-preview">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Foto Lokasi ke Arah Utara</label>
+                            <input type="file" accept="image/*" capture="environment"
+                                class="form-control form-control-sm" onchange="handleImageUpload(this, 'Foto_Utara')">
+                            <img id="prev_Foto_Utara" class="img-preview">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Foto Lokasi ke Arah Timur</label>
+                            <input type="file" accept="image/*" capture="environment"
+                                class="form-control form-control-sm" onchange="handleImageUpload(this, 'Foto_Timur')">
+                            <img id="prev_Foto_Timur" class="img-preview">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Foto Lokasi ke Arah Selatan</label>
+                            <input type="file" accept="image/*" capture="environment"
+                                class="form-control form-control-sm" onchange="handleImageUpload(this, 'Foto_Selatan')">
+                            <img id="prev_Foto_Selatan" class="img-preview">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Foto Lokasi ke Arah Barat</label>
+                            <input type="file" accept="image/*" capture="environment"
+                                class="form-control form-control-sm" onchange="handleImageUpload(this, 'Foto_Barat')">
+                            <img id="prev_Foto_Barat" class="img-preview">
+                        </div>
+                    </div>
+
+                    <div class="section-title">7. Petugas Surveyor</div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Nama Surveyor *</label>
+                        <input type="text" class="form-control form-control-sm" id="Surveyor" required
+                            placeholder="Nama petugas lapangan">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 fw-bold py-2">💾 SIMPAN DATA SURVEY</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TEMPLATE CETAK PDF (2 HALAMAN PERSIS PDF) ==================== -->
+    <div id="printView">
+        <!-- HALAMAN 1 -->
+        <div class="pdf-page">
+            <table class="pdf-table">
+                <tr>
+                    <td colspan="2" style="width: 30%; vertical-align: middle;">
+                        <div style="font-weight:bold; font-size:11pt; text-align:center;">KABUPATEN BLITAR</div>
+                    </td>
+                    <td colspan="4" style="width: 70%;">
+                        <div class="pdf-header-instansi">PEMERINTAHAN KABUPATEN BLITAR<br>DINAS PEKERJAAN UMUM DAN
+                            PERUMAHAN
+                            RAKYAT</div>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="6" class="pdf-form-title">FORMULIR DESKRIPSI TITIK GPS</td>
+                </tr>
+                <tr>
+                    <td style="width: 18%;"><b>No. Titik Kontrol</b></td>
+                    <td style="width: 32%;" id="p_No_Titik"></td>
+                    <td style="width: 18%;"><b>Nama Setempat</b></td>
+                    <td colspan="3" id="p_Nama_Setempat"></td>
+                </tr>
+                <tr>
+                    <td><b>Desa/Kel.</b></td>
+                    <td id="p_Desa_Kel"></td>
+                    <td><b>Kecamatan</b></td>
+                    <td colspan="3" id="p_Kecamatan"></td>
+                </tr>
+                <tr>
+                    <td><b>Kota/Kab.</b></td>
+                    <td id="p_Kota_Kab"></td>
+                    <td><b>Provinsi</b></td>
+                    <td colspan="3" id="p_Provinsi"></td>
+                </tr>
+                <tr>
+                    <td colspan="6" style="text-align:center; font-weight:bold;">NOMOR/NAMA TITIK : <span
+                            id="p_Header_Titik"></span></td>
+                </tr>
+                <tr>
+                    <td colspan="3" class="pdf-sec-hdr">KOORDINAT PROYEKSI UTM</td>
+                    <td colspan="3" class="pdf-sec-hdr">KOORDINAT GEODETIK</td>
+                </tr>
+                <tr>
+                    <td><b>Datum/Ellipsoid</b></td>
+                    <td colspan="2" id="p_Datum"></td>
+                    <td><b>Lintang</b></td>
+                    <td colspan="2" id="p_Lintang"></td>
+                </tr>
+                <tr>
+                    <td><b>Zona</b></td>
+                    <td colspan="2" id="p_Zona"></td>
+                    <td><b>Bujur</b></td>
+                    <td colspan="2" id="p_Bujur"></td>
+                </tr>
+                <tr>
+                    <td><b>Utara/Northing</b></td>
+                    <td id="p_Northing"></td>
+                    <td style="width:8%;">Meter</td>
+                    <td><b>Tinggi Ellipsoid</b></td>
+                    <td id="p_Tinggi_Ellipsoid"></td>
+                    <td style="width:8%;">Meter</td>
+                </tr>
+                <tr>
+                    <td><b>Timur/Easting</b></td>
+                    <td id="p_Easting"></td>
+                    <td>Meter</td>
+                    <td><b>Tinggi Orthometrik</b></td>
+                    <td id="p_Tinggi_Orthometrik"></td>
+                    <td>Meter</td>
+                </tr>
+                <tr>
+                    <td><b>Receiver / Model</b></td>
+                    <td id="p_Receiver_Model"></td>
+                    <td colspan="2"><b>Nomor Seri</b> : <span id="p_Receiver_SN"></span></td>
+                    <td colspan="2"><b>Tinggi Antena</b> : <span id="p_Tinggi_Antena"></span> m</td>
+                </tr>
+                <tr>
+                    <td><b>Antenna / Model</b></td>
+                    <td id="p_Antenna_Model"></td>
+                    <td colspan="4"><b>Nomor Seri</b> : <span id="p_Antenna_SN"></span></td>
+                </tr>
+                <tr>
+                    <td colspan="2"><b>Uraian Lokasi</b></td>
+                    <td colspan="4" style="height: 36px;" id="p_Uraian_Lokasi"></td>
+                </tr>
+                <tr>
+                    <td colspan="2"><b>Kenampakan Menonjol</b></td>
+                    <td colspan="4" style="height: 36px;" id="p_Kenampakan_Menonjol"></td>
+                </tr>
+                <tr>
+                    <td colspan="2"><b>Jalan ke Lokasi</b></td>
+                    <td colspan="4" style="height: 36px;" id="p_Jalan_Ke_Lokasi"></td>
+                </tr>
+                <tr>
+                    <td colspan="2"><b>Transportasi & Akomodasi ke Lokasi</b></td>
+                    <td colspan="4" style="height: 36px;" id="p_Transportasi_Akomodasi"></td>
+                </tr>
+                <tr>
+                    <td colspan="3" class="pdf-sec-hdr">SKETSA DETIL</td>
+                    <td colspan="3" class="pdf-sec-hdr">SKETSA UMUM</td>
+                </tr>
+                <tr>
+                    <td colspan="3" class="pdf-sketsa-box"><img id="p_img_Sketsa_Detil"></td>
+                    <td colspan="3" class="pdf-sketsa-box"><img id="p_img_Sketsa_Umum"></td>
+                </tr>
+            </table>
+            <div class="pdf-footer">Hal. 1 dari 2</div>
+        </div>
+
+        <!-- HALAMAN 2 -->
+        <div class="pdf-page">
+            <table class="pdf-table">
+                <tr>
+                    <td style="width: 30%; vertical-align: middle;">
+                        <div style="font-weight:bold; font-size:11pt; text-align:center;">KABUPATEN BLITAR</div>
+                    </td>
+                    <td style="width: 70%;">
+                        <div class="pdf-header-instansi">PEMERINTAHAN KABUPATEN BLITAR<br>DINAS PEKERJAAN UMUM DAN PERUMAHAN
+                            RAKYAT</div>
+                        <div class="pdf-header-sub">Kabupaten Blitar, Jawa Timur</div>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="2" class="pdf-form-title">FOTO DESKRIPSI TITIK KONTROL</td>
+                </tr>
+                <tr>
+                    <td><b>No. Titik Kontrol</b> : <span id="p2_No_Titik"></span></td>
+                    <td><b>Nama Setempat</b> : <span id="p2_Nama_Setempat"></span></td>
+                </tr>
+                <tr>
+                    <td><b>Desa/Kel.</b> : <span id="p2_Desa_Kel"></span></td>
+                    <td><b>Kecamatan</b> : <span id="p2_Kecamatan"></span></td>
+                </tr>
+                <tr>
+                    <td><b>Kota/Kab.</b> : <span id="p2_Kota_Kab"></span></td>
+                    <td><b>Provinsi</b> : <span id="p2_Provinsi"></span></td>
+                </tr>
+                <tr>
+                    <td colspan="2" style="text-align:center; font-weight:bold;">NOMOR/NAMA TITIK : <span
+                            id="p2_Header_Titik"></span></td>
+                </tr>
+                <tr>
+                    <td class="pdf-sec-hdr" style="width:50%;">FOTO LOKASI TITIK JARAK JAUH</td>
+                    <td class="pdf-sec-hdr" style="width:50%;">FOTO LOKASI TITIK JARAK DEKAT</td>
+                </tr>
+                <tr>
+                    <td class="pdf-foto-box"><img id="p_img_Foto_Jauh"></td>
+                    <td class="pdf-foto-box"><img id="p_img_Foto_Dekat"></td>
+                </tr>
+                <tr>
+                    <td class="pdf-sec-hdr">FOTO LOKASI KE ARAH UTARA</td>
+                    <td class="pdf-sec-hdr">FOTO LOKASI KE ARAH TIMUR</td>
+                </tr>
+                <tr>
+                    <td class="pdf-foto-box"><img id="p_img_Foto_Utara"></td>
+                    <td class="pdf-foto-box"><img id="p_img_Foto_Timur"></td>
+                </tr>
+                <tr>
+                    <td class="pdf-sec-hdr">FOTO LOKASI KE ARAH SELATAN</td>
+                    <td class="pdf-sec-hdr">FOTO LOKASI KE ARAH BARAT</td>
+                </tr>
+                <tr>
+                    <td class="pdf-foto-box"><img id="p_img_Foto_Selatan"></td>
+                    <td class="pdf-foto-box"><img id="p_img_Foto_Barat"></td>
+                </tr>
+            </table>
+            <div class="pdf-footer">Hal. 2 dari 2</div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/dexie@3.2.4/dist/dexie.min.js"></script>
+    <script src="/app.js"></script>
+</body>
+
+</html>

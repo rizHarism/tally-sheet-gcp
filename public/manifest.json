@@ -1,0 +1,18 @@
+{
+  "name": "Tally Sheet GCP - DPUPR Kabupaten Blitar",
+  "short_name": "Tally GCP",
+  "description": "Aplikasi pencatatan lapangan titik kontrol tanah (GCP) CSRT Kabupaten Blitar dengan dukungan offline-first.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f6f9",
+  "theme_color": "#1e3a8a",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='32' fill='%231e3a8a'/%3E%3Ccircle cx='96' cy='96' r='44' fill='none' stroke='%23ffffff' stroke-width='12'/%3E%3Ccircle cx='96' cy='96' r='12' fill='%23fbbf24'/%3E%3Cpath d='M96 28v24M96 140v24M28 96h24M140 96h24' stroke='%23ffffff' stroke-width='12' stroke-linecap='round'/%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
