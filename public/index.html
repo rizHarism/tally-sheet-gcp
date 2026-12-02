@@ -34,19 +34,87 @@
             border-left-color: #198754;
         }
 
+        .card-point.incomplete {
+            border-left-color: #fd7e14;
+        }
+
+        .card-point.queued {
+            border-left-color: #ffc107;
+        }
+
         .card-point:hover {
             transform: translateY(-2px);
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
         }
 
-        .img-preview {
+        .img-preview-box {
+            position: relative;
             width: 100%;
             height: 140px;
-            object-fit: cover;
             border: 1px dashed #ccc;
             border-radius: 6px;
             margin-top: 6px;
             background: #fafafa;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .img-preview {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .img-preview-empty {
+            padding: 8px;
+            text-align: center;
+            font-size: 0.78rem;
+            color: #6c757d;
+        }
+
+        .img-preview-loader {
+            position: absolute;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.88);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 2;
+        }
+
+        .detail-thumb-card {
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            overflow: hidden;
+            background: #fafafa;
+        }
+
+        .detail-thumb-box {
+            position: relative;
+            width: 100%;
+            height: 130px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f8f9fa;
+        }
+
+        .detail-thumb-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .detail-thumb-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 4px 8px;
+            background: #fff;
+            border-top: 1px solid #dee2e6;
+            text-align: center;
         }
 
         .section-title {
@@ -166,6 +234,138 @@
                 font-weight: bold;
             }
         }
+
+        .pdf-page {
+            width: 210mm;
+            min-height: 297mm;
+            padding: 12mm 15mm;
+            margin: 20px auto;
+            background: #ffffff;
+            color: #000000;
+            font-family: Arial, Helvetica, sans-serif;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .pdf-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            /* Kunci lebar kolom agar simetris 50% : 50% */
+            font-size: 9pt;
+            line-height: 1.3;
+        }
+
+        .pdf-table td {
+            border: 1px solid #000000;
+            padding: 4px 6px;
+            vertical-align: middle;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+
+        .pdf-header-kab {
+            font-weight: bold;
+            font-size: 11pt;
+            text-align: center;
+        }
+
+        .pdf-header-instansi {
+            font-weight: bold;
+            font-size: 10pt;
+            text-align: center;
+            line-height: 1.3;
+        }
+
+        .pdf-header-sub {
+            font-size: 8.5pt;
+            text-align: center;
+            margin-top: 2px;
+        }
+
+        .pdf-form-title {
+            font-weight: bold;
+            font-size: 10.5pt;
+            text-align: center;
+            background-color: #e5e7eb;
+            padding: 6px !important;
+        }
+
+        .pdf-sec-hdr {
+            font-weight: bold;
+            font-size: 9pt;
+            text-align: center;
+            background-color: #f3f4f6;
+        }
+
+        .pdf-titik-banner {
+            text-align: center;
+            font-weight: bold;
+            background-color: #fafafa;
+        }
+
+        .pdf-uraian-box {
+            height: 36px;
+            vertical-align: top !important;
+        }
+
+        /* Kotak Sketsa Halaman 1 */
+        .pdf-sketsa-box {
+            height: 215px;
+            text-align: center;
+            vertical-align: middle;
+            padding: 4px !important;
+        }
+
+        .pdf-sketsa-box img {
+            max-width: 100%;
+            max-height: 205px;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto;
+        }
+
+        /* Kotak Foto Halaman 2 */
+        .pdf-foto-box {
+            height: 195px;
+            text-align: center;
+            vertical-align: middle;
+            padding: 4px !important;
+        }
+
+        .pdf-foto-box img {
+            max-width: 100%;
+            max-height: 185px;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .pdf-footer {
+            text-align: right;
+            font-size: 8.5pt;
+            margin-top: 6px;
+        }
+
+        /* Pengaturan Khusus Print Browser */
+        @media print {
+            .pdf-page {
+                margin: 0;
+                box-shadow: none;
+                page-break-after: always;
+            }
+
+            .pdf-page:last-child {
+                page-break-after: auto;
+            }
+
+            @page {
+                size: A4 portrait;
+                margin: 0;
+            }
+        }
     </style>
 </head>
 
@@ -201,19 +401,25 @@
             <!-- VIEW 1: LIST DAFTAR TITIK SURVEY -->
             <div id="listView" style="display:none;">
                 <div class="row g-2 mb-3">
-                    <div class="col-4">
+                    <div class="col-6 col-md-3">
                         <div class="card text-center p-2 bg-white shadow-sm">
                             <small class="text-muted">Total Titik</small>
                             <h5 class="mb-0 fw-bold" id="statTotal">0</h5>
                         </div>
                     </div>
-                    <div class="col-4">
+                    <div class="col-6 col-md-3">
                         <div class="card text-center p-2 bg-white shadow-sm">
                             <small class="text-success">Sudah Survey</small>
                             <h5 class="mb-0 fw-bold text-success" id="statDone">0</h5>
                         </div>
                     </div>
-                    <div class="col-4">
+                    <div class="col-6 col-md-3">
+                        <div class="card text-center p-2 bg-white shadow-sm">
+                            <small style="color:#fd7e14;">Belum Lengkap</small>
+                            <h5 class="mb-0 fw-bold" style="color:#fd7e14;" id="statIncomplete">0</h5>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
                         <div class="card text-center p-2 bg-white shadow-sm">
                             <small class="text-danger">Belum Survey</small>
                             <h5 class="mb-0 fw-bold text-danger" id="statPending">0</h5>
@@ -224,9 +430,10 @@
                 <div class="input-group mb-3 shadow-sm">
                     <input type="text" id="searchInput" class="form-control"
                         placeholder="Cari No. Titik, Desa/Kel, atau Kecamatan..." onkeyup="filterList()">
-                    <select id="statusFilter" class="form-select" style="max-width: 155px;" onchange="filterList()">
+                    <select id="statusFilter" class="form-select" style="max-width: 165px;" onchange="filterList()">
                         <option value="ALL">Semua Status</option>
                         <option value="Belum Survey">Belum Survey</option>
+                        <option value="Belum Lengkap">Belum Lengkap</option>
                         <option value="Sudah Survey">Sudah Survey</option>
                     </select>
                 </div>
@@ -288,7 +495,8 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-bold">Kota / Kabupaten</label>
-                            <input type="text" class="form-control form-control-sm" id="Kota_Kab" value="Kabupaten Blitar">
+                            <input type="text" class="form-control form-control-sm" id="Kota_Kab"
+                                value="Kabupaten Blitar">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-bold">Provinsi</label>
@@ -385,13 +593,29 @@
                             <label class="form-label small fw-bold">Sketsa Detil</label>
                             <input type="file" accept="image/*" class="form-control form-control-sm"
                                 onchange="handleImageUpload(this, 'Sketsa_Detil')">
-                            <img id="prev_Sketsa_Detil" class="img-preview" alt="Preview Sketsa Detil">
+                            <div class="img-preview-box">
+                                <img id="prev_Sketsa_Detil" class="img-preview" alt="Belum ada Sketsa Detil"
+                                    style="display:none;">
+                                <div id="empty_prev_Sketsa_Detil" class="img-preview-empty">Belum ada Sketsa Detil</div>
+                                <div id="loader_prev_Sketsa_Detil" class="img-preview-loader" style="display:none;">
+                                    <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                                    <span class="small text-muted mt-1">Memuat foto...</span>
+                                </div>
+                            </div>
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-bold">Sketsa Umum</label>
                             <input type="file" accept="image/*" class="form-control form-control-sm"
                                 onchange="handleImageUpload(this, 'Sketsa_Umum')">
-                            <img id="prev_Sketsa_Umum" class="img-preview" alt="Preview Sketsa Umum">
+                            <div class="img-preview-box">
+                                <img id="prev_Sketsa_Umum" class="img-preview" alt="Belum ada Sketsa Umum"
+                                    style="display:none;">
+                                <div id="empty_prev_Sketsa_Umum" class="img-preview-empty">Belum ada Sketsa Umum</div>
+                                <div id="loader_prev_Sketsa_Umum" class="img-preview-loader" style="display:none;">
+                                    <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                                    <span class="small text-muted mt-1">Memuat foto...</span>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -401,37 +625,90 @@
                             <label class="form-label small fw-bold">Foto Lokasi Titik Jarak Jauh</label>
                             <input type="file" accept="image/*" capture="environment"
                                 class="form-control form-control-sm" onchange="handleImageUpload(this, 'Foto_Jauh')">
-                            <img id="prev_Foto_Jauh" class="img-preview">
+                            <div class="img-preview-box">
+                                <img id="prev_Foto_Jauh" class="img-preview" alt="Belum ada Foto Jarak Jauh"
+                                    style="display:none;">
+                                <div id="empty_prev_Foto_Jauh" class="img-preview-empty">Belum ada Foto Jarak Jauh</div>
+                                <div id="loader_prev_Foto_Jauh" class="img-preview-loader" style="display:none;">
+                                    <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                                    <span class="small text-muted mt-1">Memuat foto...</span>
+                                </div>
+                            </div>
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-bold">Foto Lokasi Titik Jarak Dekat</label>
                             <input type="file" accept="image/*" capture="environment"
                                 class="form-control form-control-sm" onchange="handleImageUpload(this, 'Foto_Dekat')">
-                            <img id="prev_Foto_Dekat" class="img-preview">
+                            <div class="img-preview-box">
+                                <img id="prev_Foto_Dekat" class="img-preview" alt="Belum ada Foto Jarak Dekat"
+                                    style="display:none;">
+                                <div id="empty_prev_Foto_Dekat" class="img-preview-empty">Belum ada Foto Jarak Dekat
+                                </div>
+                                <div id="loader_prev_Foto_Dekat" class="img-preview-loader" style="display:none;">
+                                    <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                                    <span class="small text-muted mt-1">Memuat foto...</span>
+                                </div>
+                            </div>
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-bold">Foto Lokasi ke Arah Utara</label>
                             <input type="file" accept="image/*" capture="environment"
                                 class="form-control form-control-sm" onchange="handleImageUpload(this, 'Foto_Utara')">
-                            <img id="prev_Foto_Utara" class="img-preview">
+                            <div class="img-preview-box">
+                                <img id="prev_Foto_Utara" class="img-preview" alt="Belum ada Foto Arah Utara"
+                                    style="display:none;">
+                                <div id="empty_prev_Foto_Utara" class="img-preview-empty">Belum ada Foto Arah Utara
+                                </div>
+                                <div id="loader_prev_Foto_Utara" class="img-preview-loader" style="display:none;">
+                                    <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                                    <span class="small text-muted mt-1">Memuat foto...</span>
+                                </div>
+                            </div>
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-bold">Foto Lokasi ke Arah Timur</label>
                             <input type="file" accept="image/*" capture="environment"
                                 class="form-control form-control-sm" onchange="handleImageUpload(this, 'Foto_Timur')">
-                            <img id="prev_Foto_Timur" class="img-preview">
+                            <div class="img-preview-box">
+                                <img id="prev_Foto_Timur" class="img-preview" alt="Belum ada Foto Arah Timur"
+                                    style="display:none;">
+                                <div id="empty_prev_Foto_Timur" class="img-preview-empty">Belum ada Foto Arah Timur
+                                </div>
+                                <div id="loader_prev_Foto_Timur" class="img-preview-loader" style="display:none;">
+                                    <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                                    <span class="small text-muted mt-1">Memuat foto...</span>
+                                </div>
+                            </div>
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-bold">Foto Lokasi ke Arah Selatan</label>
                             <input type="file" accept="image/*" capture="environment"
                                 class="form-control form-control-sm" onchange="handleImageUpload(this, 'Foto_Selatan')">
-                            <img id="prev_Foto_Selatan" class="img-preview">
+                            <div class="img-preview-box">
+                                <img id="prev_Foto_Selatan" class="img-preview" alt="Belum ada Foto Arah Selatan"
+                                    style="display:none;">
+                                <div id="empty_prev_Foto_Selatan" class="img-preview-empty">Belum ada Foto Arah Selatan
+                                </div>
+                                <div id="loader_prev_Foto_Selatan" class="img-preview-loader" style="display:none;">
+                                    <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                                    <span class="small text-muted mt-1">Memuat foto...</span>
+                                </div>
+                            </div>
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-bold">Foto Lokasi ke Arah Barat</label>
                             <input type="file" accept="image/*" capture="environment"
                                 class="form-control form-control-sm" onchange="handleImageUpload(this, 'Foto_Barat')">
-                            <img id="prev_Foto_Barat" class="img-preview">
+                            <div class="img-preview-box">
+                                <img id="prev_Foto_Barat" class="img-preview" alt="Belum ada Foto Arah Barat"
+                                    style="display:none;">
+                                <div id="empty_prev_Foto_Barat" class="img-preview-empty">Belum ada Foto Arah Barat
+                                </div>
+                                <div id="loader_prev_Foto_Barat" class="img-preview-loader" style="display:none;">
+                                    <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                                    <span class="small text-muted mt-1">Memuat foto...</span>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -453,23 +730,34 @@
         <!-- HALAMAN 1 -->
         <div class="pdf-page">
             <table class="pdf-table">
+                <!-- Kunci 6 kolom: Kiri (18%+32% = 50%) | Kanan (18%+12%+12%+8% = 50%) -->
+                <colgroup>
+                    <col style="width: 18%;">
+                    <col style="width: 32%;">
+                    <col style="width: 18%;">
+                    <col style="width: 12%;">
+                    <col style="width: 12%;">
+                    <col style="width: 8%;">
+                </colgroup>
+
                 <tr>
-                    <td colspan="2" style="width: 30%; vertical-align: middle;">
-                        <div style="font-weight:bold; font-size:11pt; text-align:center;">KABUPATEN BLITAR</div>
+                    <td colspan="2">
+                        <div class="pdf-header-kab">KABUPATEN BLITAR</div>
                     </td>
-                    <td colspan="4" style="width: 70%;">
-                        <div class="pdf-header-instansi">PEMERINTAHAN KABUPATEN BLITAR<br>DINAS PEKERJAAN UMUM DAN
-                            PERUMAHAN
-                            RAKYAT</div>
+                    <td colspan="4">
+                        <div class="pdf-header-instansi">
+                            PEMERINTAHAN KABUPATEN BLITAR<br>
+                            DINAS PEKERJAAN UMUM DAN PERUMAHAN RAKYAT
+                        </div>
                     </td>
                 </tr>
                 <tr>
                     <td colspan="6" class="pdf-form-title">FORMULIR DESKRIPSI TITIK GPS</td>
                 </tr>
                 <tr>
-                    <td style="width: 18%;"><b>No. Titik Kontrol</b></td>
-                    <td style="width: 32%;" id="p_No_Titik"></td>
-                    <td style="width: 18%;"><b>Nama Setempat</b></td>
+                    <td><b>No. Titik Kontrol</b></td>
+                    <td id="p_No_Titik"></td>
+                    <td><b>Nama Setempat</b></td>
                     <td colspan="3" id="p_Nama_Setempat"></td>
                 </tr>
                 <tr>
@@ -485,40 +773,45 @@
                     <td colspan="3" id="p_Provinsi"></td>
                 </tr>
                 <tr>
-                    <td colspan="6" style="text-align:center; font-weight:bold;">NOMOR/NAMA TITIK : <span
-                            id="p_Header_Titik"></span></td>
+                    <td colspan="6" class="pdf-titik-banner">
+                        NOMOR/NAMA TITIK : <span id="p_Header_Titik"></span>
+                    </td>
                 </tr>
                 <tr>
-                    <td colspan="3" class="pdf-sec-hdr">KOORDINAT PROYEKSI UTM</td>
-                    <td colspan="3" class="pdf-sec-hdr">KOORDINAT GEODETIK</td>
+                    <td colspan="2" class="pdf-sec-hdr">KOORDINAT PROYEKSI UTM</td>
+                    <td colspan="4" class="pdf-sec-hdr">KOORDINAT GEODETIK</td>
                 </tr>
                 <tr>
                     <td><b>Datum/Ellipsoid</b></td>
-                    <td colspan="2" id="p_Datum"></td>
+                    <td id="p_Datum"></td>
                     <td><b>Lintang</b></td>
-                    <td colspan="2" id="p_Lintang"></td>
+                    <td colspan="3" id="p_Lintang"></td>
                 </tr>
                 <tr>
                     <td><b>Zona</b></td>
-                    <td colspan="2" id="p_Zona"></td>
+                    <td id="p_Zona"></td>
                     <td><b>Bujur</b></td>
-                    <td colspan="2" id="p_Bujur"></td>
+                    <td colspan="3" id="p_Bujur"></td>
                 </tr>
                 <tr>
                     <td><b>Utara/Northing</b></td>
-                    <td id="p_Northing"></td>
-                    <td style="width:8%;">Meter</td>
+                    <td>
+                        <span id="p_Northing"></span>
+                        <span style="float:right; border-left:1px solid #000; padding-left:6px;">Meter</span>
+                    </td>
                     <td><b>Tinggi Ellipsoid</b></td>
-                    <td id="p_Tinggi_Ellipsoid"></td>
-                    <td style="width:8%;">Meter</td>
+                    <td colspan="2" id="p_Tinggi_Ellipsoid"></td>
+                    <td style="text-align:center;">Meter</td>
                 </tr>
                 <tr>
                     <td><b>Timur/Easting</b></td>
-                    <td id="p_Easting"></td>
-                    <td>Meter</td>
+                    <td>
+                        <span id="p_Easting"></span>
+                        <span style="float:right; border-left:1px solid #000; padding-left:6px;">Meter</span>
+                    </td>
                     <td><b>Tinggi Orthometrik</b></td>
-                    <td id="p_Tinggi_Orthometrik"></td>
-                    <td>Meter</td>
+                    <td colspan="2" id="p_Tinggi_Orthometrik"></td>
+                    <td style="text-align:center;">Meter</td>
                 </tr>
                 <tr>
                     <td><b>Receiver / Model</b></td>
@@ -533,27 +826,27 @@
                 </tr>
                 <tr>
                     <td colspan="2"><b>Uraian Lokasi</b></td>
-                    <td colspan="4" style="height: 36px;" id="p_Uraian_Lokasi"></td>
+                    <td colspan="4" class="pdf-uraian-box" id="p_Uraian_Lokasi"></td>
                 </tr>
                 <tr>
                     <td colspan="2"><b>Kenampakan Menonjol</b></td>
-                    <td colspan="4" style="height: 36px;" id="p_Kenampakan_Menonjol"></td>
+                    <td colspan="4" class="pdf-uraian-box" id="p_Kenampakan_Menonjol"></td>
                 </tr>
                 <tr>
                     <td colspan="2"><b>Jalan ke Lokasi</b></td>
-                    <td colspan="4" style="height: 36px;" id="p_Jalan_Ke_Lokasi"></td>
+                    <td colspan="4" class="pdf-uraian-box" id="p_Jalan_Ke_Lokasi"></td>
                 </tr>
                 <tr>
-                    <td colspan="2"><b>Transportasi & Akomodasi ke Lokasi</b></td>
-                    <td colspan="4" style="height: 36px;" id="p_Transportasi_Akomodasi"></td>
+                    <td colspan="2"><b>Transportasi &amp; Akomodasi ke Lokasi</b></td>
+                    <td colspan="4" class="pdf-uraian-box" id="p_Transportasi_Akomodasi"></td>
                 </tr>
                 <tr>
-                    <td colspan="3" class="pdf-sec-hdr">SKETSA DETIL</td>
-                    <td colspan="3" class="pdf-sec-hdr">SKETSA UMUM</td>
+                    <td colspan="2" class="pdf-sec-hdr">SKETSA DETIL</td>
+                    <td colspan="4" class="pdf-sec-hdr">SKETSA UMUM</td>
                 </tr>
                 <tr>
-                    <td colspan="3" class="pdf-sketsa-box"><img id="p_img_Sketsa_Detil"></td>
-                    <td colspan="3" class="pdf-sketsa-box"><img id="p_img_Sketsa_Umum"></td>
+                    <td colspan="2" class="pdf-sketsa-box"><img id="p_img_Sketsa_Detil"></td>
+                    <td colspan="4" class="pdf-sketsa-box"><img id="p_img_Sketsa_Umum"></td>
                 </tr>
             </table>
             <div class="pdf-footer">Hal. 1 dari 2</div>
@@ -562,13 +855,21 @@
         <!-- HALAMAN 2 -->
         <div class="pdf-page">
             <table class="pdf-table">
+                <!-- Kunci 2 kolom simetris 50% : 50% -->
+                <colgroup>
+                    <col style="width: 50%;">
+                    <col style="width: 50%;">
+                </colgroup>
+
                 <tr>
-                    <td style="width: 30%; vertical-align: middle;">
-                        <div style="font-weight:bold; font-size:11pt; text-align:center;">KABUPATEN BLITAR</div>
+                    <td>
+                        <div class="pdf-header-kab">KABUPATEN BLITAR</div>
                     </td>
-                    <td style="width: 70%;">
-                        <div class="pdf-header-instansi">PEMERINTAHAN KABUPATEN BLITAR<br>DINAS PEKERJAAN UMUM DAN PERUMAHAN
-                            RAKYAT</div>
+                    <td>
+                        <div class="pdf-header-instansi">
+                            PEMERINTAHAN KABUPATEN BLITAR<br>
+                            DINAS PEKERJAAN UMUM DAN PERUMAHAN RAKYAT
+                        </div>
                         <div class="pdf-header-sub">Kabupaten Blitar, Jawa Timur</div>
                     </td>
                 </tr>
@@ -588,12 +889,13 @@
                     <td><b>Provinsi</b> : <span id="p2_Provinsi"></span></td>
                 </tr>
                 <tr>
-                    <td colspan="2" style="text-align:center; font-weight:bold;">NOMOR/NAMA TITIK : <span
-                            id="p2_Header_Titik"></span></td>
+                    <td colspan="2" class="pdf-titik-banner">
+                        NOMOR/NAMA TITIK : <span id="p2_Header_Titik"></span>
+                    </td>
                 </tr>
                 <tr>
-                    <td class="pdf-sec-hdr" style="width:50%;">FOTO LOKASI TITIK JARAK JAUH</td>
-                    <td class="pdf-sec-hdr" style="width:50%;">FOTO LOKASI TITIK JARAK DEKAT</td>
+                    <td class="pdf-sec-hdr">FOTO LOKASI TITIK JARAK JAUH</td>
+                    <td class="pdf-sec-hdr">FOTO LOKASI TITIK JARAK DEKAT</td>
                 </tr>
                 <tr>
                     <td class="pdf-foto-box"><img id="p_img_Foto_Jauh"></td>
@@ -618,10 +920,9 @@
             </table>
             <div class="pdf-footer">Hal. 2 dari 2</div>
         </div>
-    </div>
 
-    <script src="https://unpkg.com/dexie@3.2.4/dist/dexie.min.js"></script>
-    <script src="/app.js"></script>
+        <script src="https://unpkg.com/dexie@3.2.4/dist/dexie.min.js"></script>
+        <script src="app.js"></script>
 </body>
 
 </html>

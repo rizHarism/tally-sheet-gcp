@@ -23,6 +23,7 @@ let pendingMap = {};
 let selectedPoint = null;
 let imageStore = {};
 let isSyncing = false;
+const thumbnailCache = {};
 
 const imageKeys = [
   "Sketsa_Detil",
@@ -34,6 +35,98 @@ const imageKeys = [
   "Foto_Selatan",
   "Foto_Barat",
 ];
+
+const imageLabels = {
+  Sketsa_Detil: "Sketsa Detil",
+  Sketsa_Umum: "Sketsa Umum",
+  Foto_Jauh: "Foto Jarak Jauh",
+  Foto_Dekat: "Foto Jarak Dekat",
+  Foto_Utara: "Foto Arah Utara",
+  Foto_Timur: "Foto Arah Timur",
+  Foto_Selatan: "Foto Arah Selatan",
+  Foto_Barat: "Foto Arah Barat",
+};
+
+function getPointCompleteness(pt) {
+  const hasNoTitik = Boolean(String(pt?.No_Titik || "").trim());
+  const hasNorthing = Boolean(String(pt?.Northing || "").trim());
+  const hasEasting = Boolean(String(pt?.Easting || "").trim());
+  const isFormFilled = hasNoTitik && hasNorthing && hasEasting;
+
+  const docCount = imageKeys.filter((k) =>
+    Boolean(String(pt?.[k] || "").trim()),
+  ).length;
+  const isDocFilled = docCount > 0;
+
+  let derivedStatus = "Belum Survey";
+  if (isFormFilled && isDocFilled) {
+    derivedStatus = "Sudah Survey";
+  } else if (isFormFilled || isDocFilled) {
+    derivedStatus = "Belum Lengkap";
+  }
+
+  return {
+    isFormFilled,
+    isDocFilled,
+    docCount,
+    totalDocs: imageKeys.length,
+    derivedStatus,
+  };
+}
+
+function setFormPreviewState(key, { src = "", loading = false } = {}) {
+  const imgEl = document.getElementById("prev_" + key);
+  const emptyEl = document.getElementById("empty_prev_" + key);
+  const loaderEl = document.getElementById("loader_prev_" + key);
+  if (!imgEl || !emptyEl || !loaderEl) return;
+
+  loaderEl.style.display = loading ? "flex" : "none";
+  if (src) {
+    imgEl.src = src;
+    imgEl.style.display = "block";
+    emptyEl.style.display = "none";
+  } else {
+    imgEl.removeAttribute("src");
+    imgEl.style.display = "none";
+    emptyEl.style.display = loading ? "none" : "block";
+  }
+}
+
+async function fetchMissingThumbnails(pathsMap) {
+  const result = {};
+  const toFetch = {};
+
+  Object.entries(pathsMap || {}).forEach(([key, path]) => {
+    if (!path) return;
+    if (path.startsWith("data:image")) {
+      result[key] = path;
+    } else if (thumbnailCache[path]) {
+      result[key] = thumbnailCache[path];
+    } else {
+      toFetch[key] = path;
+    }
+  });
+
+  if (Object.keys(toFetch).length > 0 && navigator.onLine) {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "getImages", paths: toFetch }),
+    });
+    if (!res.ok) throw new Error(`HTTP Error ${res.status}`);
+    const fetched = await res.json();
+    if (fetched.error) throw new Error(fetched.error);
+
+    Object.entries(toFetch).forEach(([key, path]) => {
+      if (fetched[key]) {
+        thumbnailCache[path] = fetched[key];
+        result[key] = fetched[key];
+      }
+    });
+  }
+
+  return result;
+}
 
 // Registrasi Service Worker & Inisialisasi Awal
 window.addEventListener("load", async () => {
@@ -231,7 +324,10 @@ async function processSyncQueue() {
         const batch = keysToUpload.slice(i, i + CONCURRENCY);
         await Promise.all(
           batch.map(async (key) => {
-            const folderName = sanitizePathPart(payload.No_Titik, "TANPA_TITIK");
+            const folderName = sanitizePathPart(
+              payload.No_Titik,
+              "TANPA_TITIK",
+            );
             const fileName = `${folderName}_${key}.jpg`;
             const res = await fetch(API_URL, {
               method: "POST",
@@ -249,8 +345,12 @@ async function processSyncQueue() {
             const data = await res.json();
             if (data.error) throw new Error(data.error);
 
-            // Ganti base64 dengan pure path (contoh: GCP-01/GCP-01_Foto_Utara.jpg)
-            payload[key] = data.path || data.fileId;
+            // Simpan base64 ke thumbnailCache & ganti dengan pure path (contoh: GCP-01/GCP-01_Foto_Utara.jpg)
+            const newPath = data.path || data.fileId;
+            if (newPath && payload[key]?.startsWith("data:image")) {
+              thumbnailCache[newPath] = payload[key];
+            }
+            payload[key] = newPath;
             uploadedCount++;
             updateSyncBanner(
               `Mengunggah ${payload.No_Titik} (${uploadedCount}/${totalImages} foto)...`,
@@ -278,9 +378,9 @@ async function processSyncQueue() {
       const saveJson = await saveRes.json();
       if (saveJson.error) throw new Error(saveJson.error);
 
-      // Hapus dari antrean lokal & update status lokal menjadi 'Sudah Survey'
+      // Hapus dari antrean lokal & update status lokal sesuai kelengkapan data
       await db.syncQueue.delete(item.queueId);
-      payload.Status = "Sudah Survey";
+      payload.Status = getPointCompleteness(payload).derivedStatus;
       await db.pointsCache.put(payload);
 
       if (document.getElementById("listView").style.display === "block") {
@@ -355,48 +455,66 @@ function renderList(points) {
   container.innerHTML = "";
 
   let doneCount = 0;
-  let syncCount = 0;
+  let incompleteCount = 0;
+  let pendingCount = 0;
   allPoints.forEach((p) => {
-    if (p.Status === "Sudah Survey") doneCount++;
-    else if (p.Status === "Menunggu Sync") syncCount++;
+    const { derivedStatus } = getPointCompleteness(p);
+    if (derivedStatus === "Sudah Survey") doneCount++;
+    else if (derivedStatus === "Belum Lengkap") incompleteCount++;
+    else pendingCount++;
   });
 
   document.getElementById("statTotal").innerText = allPoints.length;
-  document.getElementById("statDone").innerText = doneCount + syncCount;
-  document.getElementById("statPending").innerText =
-    allPoints.length - (doneCount + syncCount);
+  document.getElementById("statDone").innerText = doneCount;
+  document.getElementById("statIncomplete").innerText = incompleteCount;
+  document.getElementById("statPending").innerText = pendingCount;
 
   if (points.length === 0) {
     container.innerHTML =
-      '<div class="alert alert-info text-center">Belum ada data titik. Klik <b>+ Titik Baru</b> untuk mulai input.</div>';
+      '<div class="alert alert-info text-center">Tidak ada data titik yang sesuai.</div>';
     return;
   }
 
   points.forEach((pt) => {
-    const isSynced = pt.Status === "Sudah Survey";
+    const { isFormFilled, isDocFilled, docCount, totalDocs, derivedStatus } =
+      getPointCompleteness(pt);
     const isQueued = pt.Status === "Menunggu Sync";
 
     let badgeClass = "bg-danger";
+    let badgeStyle = "";
     let statusText = "Belum Survey";
     let cardBorder = "";
     let actionLabel = "Isi Survey ›";
 
-    if (isSynced) {
-      badgeClass = "bg-success";
-      statusText = "Sudah Survey";
-      cardBorder = "done";
-      actionLabel = "Lihat / Print ›";
-    } else if (isQueued) {
+    if (isQueued) {
       badgeClass = "bg-warning text-dark";
       statusText = "⏳ Antre Upload";
       cardBorder = "queued";
       actionLabel = "Lihat / Print ›";
+    } else if (derivedStatus === "Sudah Survey") {
+      badgeClass = "bg-success";
+      statusText = "Sudah Survey";
+      cardBorder = "done";
+      actionLabel = "Lihat / Print ›";
+    } else if (derivedStatus === "Belum Lengkap") {
+      badgeClass = "text-white";
+      badgeStyle = "background-color:#fd7e14;";
+      statusText = "Belum Lengkap";
+      cardBorder = "incomplete";
+      actionLabel = "Lengkapi / Detail ›";
     }
+
+    const formLabel = isFormFilled
+      ? '<span class="text-success fw-semibold">Form: Terisi</span>'
+      : '<span class="text-danger fw-semibold">Form: Belum</span>';
+    const docLabel = isDocFilled
+      ? `<span class="text-success fw-semibold">Dokumentasi: Terisi (${docCount}/${totalDocs})</span>`
+      : '<span class="text-danger fw-semibold">Dokumentasi: Belum</span>';
 
     const card = document.createElement("div");
     card.className = `card card-point ${cardBorder} mb-2 shadow-sm`;
     card.onclick = () => {
-      if (isSynced || isQueued) openDetail(pt);
+      if (isQueued || derivedStatus !== "Belum Survey") openDetail(pt);
       else openForm(pt);
     };
 
@@ -405,10 +523,11 @@ function renderList(points) {
         <div>
           <div class="fw-bold text-dark">${pt.No_Titik || "Tanpa Nomor"} <span class="text-muted fw-normal small">(${pt.Nama_Setempat || "-"})</span></div>
           <div class="small text-muted">Kel. ${pt.Desa_Kel || "-"}, Kec. ${pt.Kecamatan || "-"}</div>
-          ${isSynced || isQueued ? `<div class="small text-secondary mt-1">Surveyor: ${pt.Surveyor || "-"} • ${pt.Waktu_Update || ""}</div>` : ""}
+          <div class="small mt-1">${formLabel} <span class="text-muted mx-1">-</span> ${docLabel}</div>
+          ${isQueued || derivedStatus !== "Belum Survey" ? `<div class="small text-secondary mt-1">Surveyor: ${pt.Surveyor || "-"} • ${pt.Waktu_Update || ""}</div>` : ""}
         </div>
-        <div class="text-end">
-          <span class="badge ${badgeClass}">${statusText}</span>
+        <div class="text-end ms-2">
+          <span class="badge ${badgeClass}" style="${badgeStyle}">${statusText}</span>
           <div class="small text-primary mt-1 fw-semibold">${actionLabel}</div>
         </div>
       </div>
@@ -433,11 +552,8 @@ function filterList() {
     )
       .toLowerCase()
       .includes(q);
-    const currentStatus =
-      p.Status === "Sudah Survey" || p.Status === "Menunggu Sync"
-        ? "Sudah Survey"
-        : "Belum Survey";
-    const matchStatus = status === "ALL" || currentStatus === status;
+    const { derivedStatus } = getPointCompleteness(p);
+    const matchStatus = status === "ALL" || derivedStatus === status;
     return matchText && matchStatus;
   });
   renderList(filtered);
@@ -450,32 +566,115 @@ function openDetail(pt) {
   document.getElementById("detailView").style.display = "block";
   document.getElementById("btnNewPoint").style.display = "none";
 
+  const { derivedStatus } = getPointCompleteness(pt);
   const statusBadge = document.getElementById("detStatus");
+  statusBadge.style.backgroundColor = "";
   if (pt.Status === "Menunggu Sync") {
     statusBadge.className = "badge bg-warning text-dark";
     statusBadge.innerText = "⏳ Tersimpan Lokal (Antre Upload)";
-  } else {
+  } else if (derivedStatus === "Sudah Survey") {
     statusBadge.className = "badge bg-success";
     statusBadge.innerText = "✓ Sudah Survey";
+  } else if (derivedStatus === "Belum Lengkap") {
+    statusBadge.className = "badge text-white";
+    statusBadge.style.backgroundColor = "#fd7e14";
+    statusBadge.innerText = "⚠️ Belum Lengkap";
+  } else {
+    statusBadge.className = "badge bg-danger";
+    statusBadge.innerText = "Belum Survey";
   }
 
   document.getElementById("detNoTitik").innerText =
     `${pt.No_Titik} - ${pt.Nama_Setempat || ""}`;
+
+  const pathsToFetch = {};
+  const thumbCardsHtml = imageKeys
+    .map((k) => {
+      const val = String(pt[k] || "").trim();
+      const label = imageLabels[k] || k;
+      let bodyHtml = `<div class="img-preview-empty">Belum ada ${label}</div>`;
+
+      if (val) {
+        if (val.startsWith("data:image")) {
+          bodyHtml = `<img src="${val}" class="detail-thumb-img" alt="${label}">`;
+        } else if (thumbnailCache[val]) {
+          bodyHtml = `<img src="${thumbnailCache[val]}" class="detail-thumb-img" alt="${label}">`;
+        } else {
+          pathsToFetch[k] = val;
+          bodyHtml = `
+            <div class="d-flex flex-column align-items-center justify-content-center text-muted" id="det_thumb_slot_${k}">
+              <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+              <span class="small mt-1">Memuat foto...</span>
+            </div>
+          `;
+        }
+      }
+
+      return `
+        <div class="col-6 col-md-3">
+          <div class="detail-thumb-card">
+            <div class="detail-thumb-box" id="det_thumb_box_${k}">
+              ${bodyHtml}
+            </div>
+            <div class="detail-thumb-label">${label}</div>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
   document.getElementById("detailContent").innerHTML = `
     <table class="table table-sm table-bordered small">
-      <tr><th width="35%">Desa/Kel - Kecamatan</th><td>${pt.Desa_Kel}, ${pt.Kecamatan}</td></tr>
-      <tr><th>Koordinat UTM (${pt.Zona})</th><td>N: ${pt.Northing} | E: ${pt.Easting}</td></tr>
-      <tr><th>Koordinat Geodetik</th><td>Lat: ${pt.Lintang} | Lon: ${pt.Bujur}</td></tr>
-      <tr><th>Tinggi (Ellip / Ortho)</th><td>${pt.Tinggi_Ellipsoid} m / ${pt.Tinggi_Orthometrik} m</td></tr>
-      <tr><th>Receiver / Antena</th><td>${pt.Receiver_Model} (SN: ${pt.Receiver_SN}) / T. Antena: ${pt.Tinggi_Antena} m</td></tr>
-      <tr><th>Uraian Lokasi</th><td>${pt.Uraian_Lokasi}</td></tr>
-      <tr><th>Kenampakan Menonjol</th><td>${pt.Kenampakan_Menonjol}</td></tr>
-      <tr><th>Surveyor & Waktu</th><td>${pt.Surveyor} (${pt.Waktu_Update})</td></tr>
+      <tr><th width="35%">Desa/Kel - Kecamatan</th><td>${pt.Desa_Kel || "-"}, ${pt.Kecamatan || "-"}</td></tr>
+      <tr><th>Koordinat UTM (${pt.Zona || "-"})</th><td>N: ${pt.Northing || "-"} | E: ${pt.Easting || "-"}</td></tr>
+      <tr><th>Koordinat Geodetik</th><td>Lat: ${pt.Lintang || "-"} | Lon: ${pt.Bujur || "-"}</td></tr>
+      <tr><th>Tinggi (Ellip / Ortho)</th><td>${pt.Tinggi_Ellipsoid || "-"} m / ${pt.Tinggi_Orthometrik || "-"} m</td></tr>
+      <tr><th>Receiver / Antena</th><td>${pt.Receiver_Model || "-"} (SN: ${pt.Receiver_SN || "-"}) / T. Antena: ${pt.Tinggi_Antena || "-"} m</td></tr>
+      <tr><th>Uraian Lokasi</th><td>${pt.Uraian_Lokasi || "-"}</td></tr>
+      <tr><th>Kenampakan Menonjol</th><td>${pt.Kenampakan_Menonjol || "-"}</td></tr>
+      <tr><th>Surveyor & Waktu</th><td>${pt.Surveyor || "-"} (${pt.Waktu_Update || "-"})</td></tr>
     </table>
+    <div class="mt-3 mb-3">
+      <div class="fw-bold small mb-2 text-secondary">Dokumentasi & Sketsa</div>
+      <div class="row g-2">${thumbCardsHtml}</div>
+    </div>
     <div class="alert alert-light border small mb-0">
       Klik tombol <b>Print / Simpan PDF</b> di kanan atas untuk mengunduh lembar deskripsi lengkap 2 halaman beserta sketsa dan 6 foto dokumentasi.
     </div>
   `;
+
+  if (Object.keys(pathsToFetch).length > 0) {
+    if (!navigator.onLine) {
+      Object.keys(pathsToFetch).forEach((k) => {
+        const box = document.getElementById(`det_thumb_box_${k}`);
+        if (box)
+          box.innerHTML = `<div class="img-preview-empty">Offline (foto di Drive)</div>`;
+      });
+    } else {
+      fetchMissingThumbnails(pathsToFetch)
+        .then((thumbMap) => {
+          if (selectedPoint !== pt) return;
+          Object.keys(pathsToFetch).forEach((k) => {
+            const box = document.getElementById(`det_thumb_box_${k}`);
+            if (!box) return;
+            const label = imageLabels[k] || k;
+            if (thumbMap[k]) {
+              box.innerHTML = `<img src="${thumbMap[k]}" class="detail-thumb-img" alt="${label}">`;
+            } else {
+              box.innerHTML = `<div class="img-preview-empty">Gagal memuat ${label}</div>`;
+            }
+          });
+        })
+        .catch(() => {
+          if (selectedPoint !== pt) return;
+          Object.keys(pathsToFetch).forEach((k) => {
+            const box = document.getElementById(`det_thumb_box_${k}`);
+            if (box)
+              box.innerHTML = `<div class="img-preview-empty">Gagal memuat foto</div>`;
+          });
+        });
+    }
+  }
 }
 
 function editCurrentDetail() {
@@ -487,7 +686,7 @@ function openForm(pt) {
   imageStore = {};
   document.getElementById("gcpForm").reset();
   imageKeys.forEach((k) => {
-    document.getElementById("prev_" + k).src = "";
+    setFormPreviewState(k, { src: "", loading: false });
   });
 
   document.getElementById("listView").style.display = "none";
@@ -537,28 +736,38 @@ function openForm(pt) {
       if (pt[k]) {
         imageStore[k] = pt[k];
         if (pt[k].startsWith("data:image")) {
-          document.getElementById("prev_" + k).src = pt[k];
+          setFormPreviewState(k, { src: pt[k], loading: false });
+        } else if (thumbnailCache[pt[k]]) {
+          setFormPreviewState(k, {
+            src: thumbnailCache[pt[k]],
+            loading: false,
+          });
         } else {
           pathsToPreview[k] = pt[k];
+          setFormPreviewState(k, { src: "", loading: navigator.onLine });
         }
       }
     });
 
     if (Object.keys(pathsToPreview).length > 0 && navigator.onLine) {
-      fetch(API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "getImages", paths: pathsToPreview }),
-      })
-        .then((res) => (res.ok ? res.json() : {}))
+      fetchMissingThumbnails(pathsToPreview)
         .then((thumbMap) => {
           Object.keys(pathsToPreview).forEach((k) => {
-            if (thumbMap[k] && imageStore[k] === pathsToPreview[k]) {
-              document.getElementById("prev_" + k).src = thumbMap[k];
+            if (imageStore[k] === pathsToPreview[k]) {
+              setFormPreviewState(k, {
+                src: thumbMap[k] || "",
+                loading: false,
+              });
             }
           });
         })
-        .catch(() => {});
+        .catch(() => {
+          Object.keys(pathsToPreview).forEach((k) => {
+            if (imageStore[k] === pathsToPreview[k]) {
+              setFormPreviewState(k, { src: "", loading: false });
+            }
+          });
+        });
     }
   } else {
     document.getElementById("formTitle").innerText = "Tambah Titik GCP Baru";
@@ -593,7 +802,7 @@ function handleImageUpload(input, key) {
 
       const compressedBase64 = canvas.toDataURL("image/jpeg", 0.8);
       imageStore[key] = compressedBase64;
-      document.getElementById("prev_" + key).src = compressedBase64;
+      setFormPreviewState(key, { src: compressedBase64, loading: false });
     };
     img.src = e.target.result;
   };
@@ -659,6 +868,8 @@ async function prepareAndPrintPDF() {
       if (imgEl) imgEl.src = "";
     } else if (val.startsWith("data:image")) {
       if (imgEl) imgEl.src = val;
+    } else if (thumbnailCache[val]) {
+      if (imgEl) imgEl.src = thumbnailCache[val];
     } else {
       pathsToFetch[k] = val;
       needFetchFromDrive = true;
@@ -668,17 +879,7 @@ async function prepareAndPrintPDF() {
   if (needFetchFromDrive && navigator.onLine) {
     showLoader("Memuat thumbnail foto dari Shared Drive untuk PDF...");
     try {
-      const res = await fetch(API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "getImages",
-          paths: pathsToFetch,
-        }),
-      });
-      if (!res.ok) throw new Error(`HTTP Error ${res.status}`);
-      const base64Map = await res.json();
-      if (base64Map.error) throw new Error(base64Map.error);
+      const base64Map = await fetchMissingThumbnails(pathsToFetch);
       Object.keys(pathsToFetch).forEach((k) => {
         const imgEl = document.getElementById("p_img_" + k);
         if (imgEl) imgEl.src = base64Map[k] || "";

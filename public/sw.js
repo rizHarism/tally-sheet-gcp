@@ -1,4 +1,4 @@
-const CACHE_NAME = "tally-gcp-v2";
+const CACHE_NAME = "tally-gcp-v3";
 const ASSETS = [
   "/",
   "/index.html",

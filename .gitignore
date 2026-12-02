@@ -4,3 +4,4 @@ gas/
 node_modules/
 .vercel
 AGENTS.md
+docs/
