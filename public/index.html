@@ -65,6 +65,24 @@
             width: 100%;
             height: 100%;
             object-fit: cover;
+            cursor: pointer;
+        }
+
+        .btn-remove-img {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            z-index: 3;
+            width: 26px;
+            height: 26px;
+            padding: 0;
+            line-height: 1;
+            border-radius: 50%;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
         }
 
         .img-preview-empty {
@@ -106,6 +124,45 @@
             width: 100%;
             height: 100%;
             object-fit: cover;
+            cursor: pointer;
+        }
+
+        .img-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 2000;
+            display: none;
+            flex-direction: column;
+        }
+
+        .img-modal-backdrop.show {
+            display: flex;
+        }
+
+        .img-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            color: #fff;
+            background: rgba(0, 0, 0, 0.45);
+        }
+
+        .img-modal-body {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            overflow: hidden;
+        }
+
+        .img-modal-img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            border-radius: 4px;
         }
 
         .detail-thumb-label {
@@ -141,7 +198,8 @@
                 color: #000;
             }
 
-            #mainApp {
+            #mainApp,
+            #imagePreviewModal {
                 display: none !important;
             }
 
@@ -591,11 +649,15 @@
                     <div class="row g-3">
                         <div class="col-6">
                             <label class="form-label small fw-bold">Sketsa Detil</label>
-                            <input type="file" accept="image/*" class="form-control form-control-sm"
-                                onchange="handleImageUpload(this, 'Sketsa_Detil')">
+                            <input type="file" id="file_Sketsa_Detil" accept="image/*"
+                                class="form-control form-control-sm" onchange="handleImageUpload(this, 'Sketsa_Detil')">
                             <div class="img-preview-box">
+                                <button type="button" id="remove_prev_Sketsa_Detil"
+                                    class="btn btn-danger btn-sm btn-remove-img" style="display:none;"
+                                    onclick="removeFormImage(event, 'Sketsa_Detil')"
+                                    title="Hapus gambar">&times;</button>
                                 <img id="prev_Sketsa_Detil" class="img-preview" alt="Belum ada Sketsa Detil"
-                                    style="display:none;">
+                                    style="display:none;" onclick="openImageModalFromElement(this, 'Sketsa Detil')">
                                 <div id="empty_prev_Sketsa_Detil" class="img-preview-empty">Belum ada Sketsa Detil</div>
                                 <div id="loader_prev_Sketsa_Detil" class="img-preview-loader" style="display:none;">
                                     <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
@@ -605,11 +667,15 @@
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-bold">Sketsa Umum</label>
-                            <input type="file" accept="image/*" class="form-control form-control-sm"
-                                onchange="handleImageUpload(this, 'Sketsa_Umum')">
+                            <input type="file" id="file_Sketsa_Umum" accept="image/*"
+                                class="form-control form-control-sm" onchange="handleImageUpload(this, 'Sketsa_Umum')">
                             <div class="img-preview-box">
+                                <button type="button" id="remove_prev_Sketsa_Umum"
+                                    class="btn btn-danger btn-sm btn-remove-img" style="display:none;"
+                                    onclick="removeFormImage(event, 'Sketsa_Umum')"
+                                    title="Hapus gambar">&times;</button>
                                 <img id="prev_Sketsa_Umum" class="img-preview" alt="Belum ada Sketsa Umum"
-                                    style="display:none;">
+                                    style="display:none;" onclick="openImageModalFromElement(this, 'Sketsa Umum')">
                                 <div id="empty_prev_Sketsa_Umum" class="img-preview-empty">Belum ada Sketsa Umum</div>
                                 <div id="loader_prev_Sketsa_Umum" class="img-preview-loader" style="display:none;">
                                     <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
@@ -619,11 +685,17 @@
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-bold">Screenshot Controller</label>
-                            <input type="file" accept="image/*" class="form-control form-control-sm"
+                            <input type="file" id="file_Screenshot_Controller" accept="image/*"
+                                class="form-control form-control-sm"
                                 onchange="handleImageUpload(this, 'Screenshot_Controller')">
                             <div class="img-preview-box">
+                                <button type="button" id="remove_prev_Screenshot_Controller"
+                                    class="btn btn-danger btn-sm btn-remove-img" style="display:none;"
+                                    onclick="removeFormImage(event, 'Screenshot_Controller')"
+                                    title="Hapus gambar">&times;</button>
                                 <img id="prev_Screenshot_Controller" class="img-preview"
-                                    alt="Belum ada Screenshot Controller" style="display:none;">
+                                    alt="Belum ada Screenshot Controller" style="display:none;"
+                                    onclick="openImageModalFromElement(this, 'Screenshot Controller')">
                                 <div id="empty_prev_Screenshot_Controller" class="img-preview-empty">Belum ada
                                     Screenshot Controller</div>
                                 <div id="loader_prev_Screenshot_Controller" class="img-preview-loader"
@@ -635,11 +707,17 @@
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-bold">Photo Screenshot Controller</label>
-                            <input type="file" accept="image/*" class="form-control form-control-sm"
+                            <input type="file" id="file_Photo_Screen_Controller" accept="image/*"
+                                class="form-control form-control-sm"
                                 onchange="handleImageUpload(this, 'Photo_Screen_Controller')">
                             <div class="img-preview-box">
+                                <button type="button" id="remove_prev_Photo_Screen_Controller"
+                                    class="btn btn-danger btn-sm btn-remove-img" style="display:none;"
+                                    onclick="removeFormImage(event, 'Photo_Screen_Controller')"
+                                    title="Hapus gambar">&times;</button>
                                 <img id="prev_Photo_Screen_Controller" class="img-preview"
-                                    alt="Belum ada Photo Screenshot Controller" style="display:none;">
+                                    alt="Belum ada Photo Screenshot Controller" style="display:none;"
+                                    onclick="openImageModalFromElement(this, 'Photo Screenshot Controller')">
                                 <div id="empty_prev_Photo_Screen_Controller" class="img-preview-empty">Belum ada
                                     Photo Screenshot Controller</div>
                                 <div id="loader_prev_Photo_Screen_Controller" class="img-preview-loader"
@@ -655,11 +733,14 @@
                     <div class="row g-3">
                         <div class="col-6">
                             <label class="form-label small fw-bold">Foto Lokasi Titik Jarak Jauh</label>
-                            <input type="file" accept="image/*" class="form-control form-control-sm"
+                            <input type="file" id="file_Foto_Jauh" accept="image/*" class="form-control form-control-sm"
                                 onchange="handleImageUpload(this, 'Foto_Jauh')">
                             <div class="img-preview-box">
+                                <button type="button" id="remove_prev_Foto_Jauh"
+                                    class="btn btn-danger btn-sm btn-remove-img" style="display:none;"
+                                    onclick="removeFormImage(event, 'Foto_Jauh')" title="Hapus gambar">&times;</button>
                                 <img id="prev_Foto_Jauh" class="img-preview" alt="Belum ada Foto Jarak Jauh"
-                                    style="display:none;">
+                                    style="display:none;" onclick="openImageModalFromElement(this, 'Foto Jarak Jauh')">
                                 <div id="empty_prev_Foto_Jauh" class="img-preview-empty">Belum ada Foto Jarak Jauh</div>
                                 <div id="loader_prev_Foto_Jauh" class="img-preview-loader" style="display:none;">
                                     <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
@@ -669,11 +750,14 @@
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-bold">Foto Lokasi Titik Jarak Dekat</label>
-                            <input type="file" accept="image/*" class="form-control form-control-sm"
-                                onchange="handleImageUpload(this, 'Foto_Dekat')">
+                            <input type="file" id="file_Foto_Dekat" accept="image/*"
+                                class="form-control form-control-sm" onchange="handleImageUpload(this, 'Foto_Dekat')">
                             <div class="img-preview-box">
+                                <button type="button" id="remove_prev_Foto_Dekat"
+                                    class="btn btn-danger btn-sm btn-remove-img" style="display:none;"
+                                    onclick="removeFormImage(event, 'Foto_Dekat')" title="Hapus gambar">&times;</button>
                                 <img id="prev_Foto_Dekat" class="img-preview" alt="Belum ada Foto Jarak Dekat"
-                                    style="display:none;">
+                                    style="display:none;" onclick="openImageModalFromElement(this, 'Foto Jarak Dekat')">
                                 <div id="empty_prev_Foto_Dekat" class="img-preview-empty">Belum ada Foto Jarak Dekat
                                 </div>
                                 <div id="loader_prev_Foto_Dekat" class="img-preview-loader" style="display:none;">
@@ -684,11 +768,14 @@
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-bold">Foto Lokasi ke Arah Utara</label>
-                            <input type="file" accept="image/*" class="form-control form-control-sm"
-                                onchange="handleImageUpload(this, 'Foto_Utara')">
+                            <input type="file" id="file_Foto_Utara" accept="image/*"
+                                class="form-control form-control-sm" onchange="handleImageUpload(this, 'Foto_Utara')">
                             <div class="img-preview-box">
+                                <button type="button" id="remove_prev_Foto_Utara"
+                                    class="btn btn-danger btn-sm btn-remove-img" style="display:none;"
+                                    onclick="removeFormImage(event, 'Foto_Utara')" title="Hapus gambar">&times;</button>
                                 <img id="prev_Foto_Utara" class="img-preview" alt="Belum ada Foto Arah Utara"
-                                    style="display:none;">
+                                    style="display:none;" onclick="openImageModalFromElement(this, 'Foto Arah Utara')">
                                 <div id="empty_prev_Foto_Utara" class="img-preview-empty">Belum ada Foto Arah Utara
                                 </div>
                                 <div id="loader_prev_Foto_Utara" class="img-preview-loader" style="display:none;">
@@ -699,11 +786,14 @@
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-bold">Foto Lokasi ke Arah Timur</label>
-                            <input type="file" accept="image/*" class="form-control form-control-sm"
-                                onchange="handleImageUpload(this, 'Foto_Timur')">
+                            <input type="file" id="file_Foto_Timur" accept="image/*"
+                                class="form-control form-control-sm" onchange="handleImageUpload(this, 'Foto_Timur')">
                             <div class="img-preview-box">
+                                <button type="button" id="remove_prev_Foto_Timur"
+                                    class="btn btn-danger btn-sm btn-remove-img" style="display:none;"
+                                    onclick="removeFormImage(event, 'Foto_Timur')" title="Hapus gambar">&times;</button>
                                 <img id="prev_Foto_Timur" class="img-preview" alt="Belum ada Foto Arah Timur"
-                                    style="display:none;">
+                                    style="display:none;" onclick="openImageModalFromElement(this, 'Foto Arah Timur')">
                                 <div id="empty_prev_Foto_Timur" class="img-preview-empty">Belum ada Foto Arah Timur
                                 </div>
                                 <div id="loader_prev_Foto_Timur" class="img-preview-loader" style="display:none;">
@@ -714,11 +804,16 @@
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-bold">Foto Lokasi ke Arah Selatan</label>
-                            <input type="file" accept="image/*" class="form-control form-control-sm"
-                                onchange="handleImageUpload(this, 'Foto_Selatan')">
+                            <input type="file" id="file_Foto_Selatan" accept="image/*"
+                                class="form-control form-control-sm" onchange="handleImageUpload(this, 'Foto_Selatan')">
                             <div class="img-preview-box">
+                                <button type="button" id="remove_prev_Foto_Selatan"
+                                    class="btn btn-danger btn-sm btn-remove-img" style="display:none;"
+                                    onclick="removeFormImage(event, 'Foto_Selatan')"
+                                    title="Hapus gambar">&times;</button>
                                 <img id="prev_Foto_Selatan" class="img-preview" alt="Belum ada Foto Arah Selatan"
-                                    style="display:none;">
+                                    style="display:none;"
+                                    onclick="openImageModalFromElement(this, 'Foto Arah Selatan')">
                                 <div id="empty_prev_Foto_Selatan" class="img-preview-empty">Belum ada Foto Arah Selatan
                                 </div>
                                 <div id="loader_prev_Foto_Selatan" class="img-preview-loader" style="display:none;">
@@ -729,11 +824,14 @@
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-bold">Foto Lokasi ke Arah Barat</label>
-                            <input type="file" accept="image/*" class="form-control form-control-sm"
-                                onchange="handleImageUpload(this, 'Foto_Barat')">
+                            <input type="file" id="file_Foto_Barat" accept="image/*"
+                                class="form-control form-control-sm" onchange="handleImageUpload(this, 'Foto_Barat')">
                             <div class="img-preview-box">
+                                <button type="button" id="remove_prev_Foto_Barat"
+                                    class="btn btn-danger btn-sm btn-remove-img" style="display:none;"
+                                    onclick="removeFormImage(event, 'Foto_Barat')" title="Hapus gambar">&times;</button>
                                 <img id="prev_Foto_Barat" class="img-preview" alt="Belum ada Foto Arah Barat"
-                                    style="display:none;">
+                                    style="display:none;" onclick="openImageModalFromElement(this, 'Foto Arah Barat')">
                                 <div id="empty_prev_Foto_Barat" class="img-preview-empty">Belum ada Foto Arah Barat
                                 </div>
                                 <div id="loader_prev_Foto_Barat" class="img-preview-loader" style="display:none;">
@@ -958,6 +1056,19 @@
                 </tr>
             </table>
             <div class="pdf-footer">Hal. 2 dari 2</div>
+        </div>
+    </div>
+
+    <!-- MODAL PREVIEW GAMBAR UTUH -->
+        <div id="imagePreviewModal" class="img-modal-backdrop" onclick="closeImageModal()">
+            <div class="img-modal-header" onclick="event.stopPropagation()">
+                <span id="imageModalTitle" class="fw-bold small">Preview Gambar</span>
+                <button type="button" class="btn-close btn-close-white" aria-label="Tutup"
+                    onclick="closeImageModal()"></button>
+            </div>
+            <div class="img-modal-body">
+                <img id="imageModalImg" class="img-modal-img" alt="Preview Gambar" onclick="event.stopPropagation()">
+            </div>
         </div>
 
         <script src="https://unpkg.com/dexie@3.2.4/dist/dexie.min.js"></script>

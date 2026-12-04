@@ -90,9 +90,13 @@ function setFormPreviewState(key, { src = "", loading = false } = {}) {
   const imgEl = document.getElementById("prev_" + key);
   const emptyEl = document.getElementById("empty_prev_" + key);
   const loaderEl = document.getElementById("loader_prev_" + key);
+  const removeBtn = document.getElementById("remove_prev_" + key);
   if (!imgEl || !emptyEl || !loaderEl) return;
 
   loaderEl.style.display = loading ? "flex" : "none";
+  if (removeBtn) {
+    removeBtn.style.display = src && !loading ? "flex" : "none";
+  }
   if (src) {
     imgEl.src = src;
     imgEl.style.display = "block";
@@ -103,6 +107,41 @@ function setFormPreviewState(key, { src = "", loading = false } = {}) {
     emptyEl.style.display = loading ? "none" : "block";
   }
 }
+
+function openImageModal(src, title) {
+  if (!src) return;
+  const modal = document.getElementById("imagePreviewModal");
+  const modalImg = document.getElementById("imageModalImg");
+  const modalTitle = document.getElementById("imageModalTitle");
+  if (!modal || !modalImg || !modalTitle) return;
+
+  modalImg.src = src;
+  modalTitle.innerText = title || "Preview Gambar";
+  modal.classList.add("show");
+  document.body.style.overflow = "hidden";
+}
+
+function openImageModalFromElement(imgEl, title) {
+  if (!imgEl) return;
+  const src = imgEl.getAttribute("src") || imgEl.src || "";
+  if (src) openImageModal(src, title || imgEl.alt || "Preview Gambar");
+}
+
+function closeImageModal() {
+  const modal = document.getElementById("imagePreviewModal");
+  const modalImg = document.getElementById("imageModalImg");
+  if (!modal) return;
+
+  modal.classList.remove("show");
+  if (modalImg) modalImg.removeAttribute("src");
+  document.body.style.overflow = "";
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    closeImageModal();
+  }
+});
 
 async function fetchMissingThumbnails(pathsMap) {
   const result = {};
@@ -615,9 +654,9 @@ function openDetail(pt) {
 
       if (val) {
         if (val.startsWith("data:image")) {
-          bodyHtml = `<img src="${val}" class="detail-thumb-img" alt="${label}">`;
+          bodyHtml = `<img src="${val}" class="detail-thumb-img" alt="${label}" onclick="openImageModalFromElement(this, '${label}')">`;
         } else if (thumbnailCache[val]) {
-          bodyHtml = `<img src="${thumbnailCache[val]}" class="detail-thumb-img" alt="${label}">`;
+          bodyHtml = `<img src="${thumbnailCache[val]}" class="detail-thumb-img" alt="${label}" onclick="openImageModalFromElement(this, '${label}')">`;
         } else {
           pathsToFetch[k] = val;
           bodyHtml = `
@@ -678,7 +717,7 @@ function openDetail(pt) {
             if (!box) return;
             const label = imageLabels[k] || k;
             if (thumbMap[k]) {
-              box.innerHTML = `<img src="${thumbMap[k]}" class="detail-thumb-img" alt="${label}">`;
+              box.innerHTML = `<img src="${thumbMap[k]}" class="detail-thumb-img" alt="${label}" onclick="openImageModalFromElement(this, '${label}')">`;
             } else {
               box.innerHTML = `<div class="img-preview-empty">Gagal memuat ${label}</div>`;
             }
@@ -705,6 +744,8 @@ function openForm(pt) {
   imageStore = {};
   document.getElementById("gcpForm").reset();
   imageKeys.forEach((k) => {
+    const fileInput = document.getElementById("file_" + k);
+    if (fileInput) fileInput.value = "";
     setFormPreviewState(k, { src: "", loading: false });
   });
 
@@ -826,6 +867,17 @@ function handleImageUpload(input, key) {
     img.src = e.target.result;
   };
   reader.readAsDataURL(file);
+}
+
+function removeFormImage(event, key) {
+  if (event) event.stopPropagation();
+  const label = imageLabels[key] || key;
+  if (!confirm(`Hapus gambar ${label}?`)) return;
+
+  imageStore[key] = "";
+  const fileInput = document.getElementById("file_" + key);
+  if (fileInput) fileInput.value = "";
+  setFormPreviewState(key, { src: "", loading: false });
 }
 
 // ==================== 5. PRINT PDF 2 HALAMAN (AMAN UNTUK SHARED DRIVE) ====================
