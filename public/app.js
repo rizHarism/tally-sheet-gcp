@@ -42,7 +42,7 @@ const imageLabels = {
   Sketsa_Detil: "Sketsa Detil",
   Sketsa_Umum: "Sketsa Umum",
   Screenshot_Controller: "Screenshot Controller",
-  Photo_Screen_Controller: "Photo Screenshot Controller",
+  Photo_Screen_Controller: "Photo Screen Controller",
   Foto_Jauh: "Foto Jarak Jauh",
   Foto_Dekat: "Foto Jarak Dekat",
   Foto_Utara: "Foto Arah Utara",
