@@ -25,9 +25,9 @@ let imageStore = {};
 let isSyncing = false;
 const thumbnailCache = {};
 
-const imageKeys = [
-  "Sketsa_Detil",
-  "Sketsa_Umum",
+const sketsaKeys = ["Sketsa_Detil", "Sketsa_Umum"];
+const controllerKeys = ["Screenshot_Controller", "Photo_Screen_Controller"];
+const lapanganKeys = [
   "Foto_Jauh",
   "Foto_Dekat",
   "Foto_Utara",
@@ -36,9 +36,13 @@ const imageKeys = [
   "Foto_Barat",
 ];
 
+const imageKeys = [...sketsaKeys, ...controllerKeys, ...lapanganKeys];
+
 const imageLabels = {
   Sketsa_Detil: "Sketsa Detil",
   Sketsa_Umum: "Sketsa Umum",
+  Screenshot_Controller: "Screenshot Controller",
+  Photo_Screen_Controller: "Photo Screenshot Controller",
   Foto_Jauh: "Foto Jarak Jauh",
   Foto_Dekat: "Foto Jarak Dekat",
   Foto_Utara: "Foto Arah Utara",
@@ -47,15 +51,20 @@ const imageLabels = {
   Foto_Barat: "Foto Arah Barat",
 };
 
+function countFilledKeys(pt, keys) {
+  return keys.filter((k) => Boolean(String(pt?.[k] || "").trim())).length;
+}
+
 function getPointCompleteness(pt) {
   const hasNoTitik = Boolean(String(pt?.No_Titik || "").trim());
   const hasNorthing = Boolean(String(pt?.Northing || "").trim());
   const hasEasting = Boolean(String(pt?.Easting || "").trim());
   const isFormFilled = hasNoTitik && hasNorthing && hasEasting;
 
-  const docCount = imageKeys.filter((k) =>
-    Boolean(String(pt?.[k] || "").trim()),
-  ).length;
+  const sketsaCount = countFilledKeys(pt, sketsaKeys);
+  const controllerCount = countFilledKeys(pt, controllerKeys);
+  const lapanganCount = countFilledKeys(pt, lapanganKeys);
+  const docCount = sketsaCount + controllerCount + lapanganCount;
   const isDocFilled = docCount > 0;
 
   let derivedStatus = "Belum Survey";
@@ -68,6 +77,9 @@ function getPointCompleteness(pt) {
   return {
     isFormFilled,
     isDocFilled,
+    sketsaCount,
+    controllerCount,
+    lapanganCount,
     docCount,
     totalDocs: imageKeys.length,
     derivedStatus,
@@ -476,8 +488,13 @@ function renderList(points) {
   }
 
   points.forEach((pt) => {
-    const { isFormFilled, isDocFilled, docCount, totalDocs, derivedStatus } =
-      getPointCompleteness(pt);
+    const {
+      isFormFilled,
+      sketsaCount,
+      controllerCount,
+      lapanganCount,
+      derivedStatus,
+    } = getPointCompleteness(pt);
     const isQueued = pt.Status === "Menunggu Sync";
 
     let badgeClass = "bg-danger";
@@ -507,9 +524,11 @@ function renderList(points) {
     const formLabel = isFormFilled
       ? '<span class="text-success fw-semibold">Form: Terisi</span>'
       : '<span class="text-danger fw-semibold">Form: Belum</span>';
-    const docLabel = isDocFilled
-      ? `<span class="text-success fw-semibold">Dokumentasi: Terisi (${docCount}/${totalDocs})</span>`
-      : '<span class="text-danger fw-semibold">Dokumentasi: Belum</span>';
+    const docSummary = [
+      `<span class="${sketsaCount > 0 ? "text-success fw-semibold" : "text-danger"}">Sketsa: ${sketsaCount}/2</span>`,
+      `<span class="${controllerCount > 0 ? "text-success fw-semibold" : "text-danger"}">Controller: ${controllerCount}/2</span>`,
+      `<span class="${lapanganCount > 0 ? "text-success fw-semibold" : "text-danger"}">Foto Lapangan: ${lapanganCount}/6</span>`,
+    ].join(' <span class="text-danger">•</span> ');
 
     const card = document.createElement("div");
     card.className = `card card-point ${cardBorder} mb-2 shadow-sm`;
@@ -523,7 +542,7 @@ function renderList(points) {
         <div>
           <div class="fw-bold text-dark">${pt.No_Titik || "Tanpa Nomor"} <span class="text-muted fw-normal small">(${pt.Nama_Setempat || "-"})</span></div>
           <div class="small text-muted">Kel. ${pt.Desa_Kel || "-"}, Kec. ${pt.Kecamatan || "-"}</div>
-          <div class="small mt-1">${formLabel} <span class="text-muted mx-1">-</span> ${docLabel}</div>
+          <div class="small mt-1">${formLabel} <span class="text-muted mx-1">•</span> ${docSummary}</div>
           ${isQueued || derivedStatus !== "Belum Survey" ? `<div class="small text-secondary mt-1">Surveyor: ${pt.Surveyor || "-"} • ${pt.Waktu_Update || ""}</div>` : ""}
         </div>
         <div class="text-end ms-2">
@@ -639,7 +658,7 @@ function openDetail(pt) {
       <div class="row g-2">${thumbCardsHtml}</div>
     </div>
     <div class="alert alert-light border small mb-0">
-      Klik tombol <b>Print / Simpan PDF</b> di kanan atas untuk mengunduh lembar deskripsi lengkap 2 halaman beserta sketsa dan 6 foto dokumentasi.
+      Klik tombol <b>Print / Simpan PDF</b> di kanan atas untuk mengunduh lembar deskripsi lengkap 2 halaman beserta sketsa, Screenshot controller, dan 6 foto dokumentasi.
     </div>
   `;
 
